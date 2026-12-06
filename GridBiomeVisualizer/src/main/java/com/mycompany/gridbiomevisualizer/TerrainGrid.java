@@ -43,6 +43,10 @@ public class TerrainGrid extends BorderPane {
     private final Label averagePrecipitationStatistic = new Label("Average precipitation: --");
     private final Label totalCellsStatistic = new Label("Cells counted: --");
     private final Label conditionCountsStatistic = new Label("Conditions: --");
+    private final Label averageAltitudeStatistic = new Label("Average altitude: --");
+    private final Label highestAltitudeStatistic = new Label("Highest cell: --");
+    private final Label lowestAltitudeStatistic = new Label("Lowest cell: --");
+    private final Label biomeCountsStatistic = new Label("Biomes: --");
 
     public TerrainGrid() {
         setPadding(new Insets(18));
@@ -83,10 +87,26 @@ public class TerrainGrid extends BorderPane {
         StackPane gridHolder = new StackPane(createGrid());
         setCenter(gridHolder);
         BorderPane.setMargin(gridHolder, new Insets(0, 16, 16, 0));
-
-        VBox information = new VBox(14,
-                new Label("Selected cell"), positionLabel, altitudeLabel,
-                biomeLabel, temperatureLabel, precipitationLabel, weatherLabel);
+        
+        Label selectedCellTitle = new Label("Selected cell");
+        Label terrainStatisticsTitle = new Label("Terrain statistics");
+        Label weatherStatisticsTitle = new Label("Weather statistics");
+        
+        VBox information = new VBox(10,
+        selectedCellTitle,
+        positionLabel, altitudeLabel, biomeLabel,
+        temperatureLabel, precipitationLabel, weatherLabel,
+        terrainStatisticsTitle,
+        averageAltitudeStatistic,
+        highestAltitudeStatistic,
+        lowestAltitudeStatistic,
+        biomeCountsStatistic,
+        weatherStatisticsTitle,
+        averageTemperatureStatistic,
+        temperatureRangeStatistic,
+        averagePrecipitationStatistic,
+        totalCellsStatistic,
+        conditionCountsStatistic);
 
         information.setPrefWidth(215);
         information.setMinWidth(215);
@@ -209,21 +229,6 @@ public class TerrainGrid extends BorderPane {
     }
 
 
-    // Find the texture matching the biome and current weather.
-    private java.net.URL getTexture(BiomeMapper.Biome biome,
-                                    WeatherSimulator.Condition condition) {
-        String name = biome.name().toLowerCase(java.util.Locale.ROOT);
-        String weather = condition == WeatherSimulator.Condition.CLEAR
-                ? "sunny" : condition.name().toLowerCase(java.util.Locale.ROOT);
-        String extension = weather.equals("sunny") ? ".png" : ".gif";
-        java.net.URL texture = getClass().getResource(
-                "/textures/" + name + "_" + weather + extension);
-        if (texture == null) {
-            texture = getClass().getResource("/textures/" + name + "_sunny.png");
-        }
-        return texture;
-    }
-
     private void renderCells() {
         for (int row = 0; row < GRID_SIZE; row++) {
             for (int col = 0; col < GRID_SIZE; col++) {
@@ -234,9 +239,8 @@ public class TerrainGrid extends BorderPane {
                 String styleClass = "biome-" + biome.name().toLowerCase(java.util.Locale.ROOT);
                 String description = "Row " + (row + 1) + ", column " + (col + 1)
                         + ": altitude " + altitude + ", " + biome.getDisplayName();
-                WeatherSimulator.Condition condition = WeatherSimulator.Condition.CLEAR;
-                if (weatherView.isSelected() && hasWeatherCell(row, col)) {
-                    condition = weatherData[row][col].getCondition();
+                if (weatherView.isSelected() && weatherData != null) {
+                    WeatherSimulator.Condition condition = weatherData[row][col].getCondition();
                     text = condition.getDisplayName();
                     styleClass = "weather-" + condition.name().toLowerCase(java.util.Locale.ROOT);
                     description += ", " + condition.getDisplayName();
@@ -244,21 +248,6 @@ public class TerrainGrid extends BorderPane {
                 cells[row][col].setText(text);
                 cells[row][col].setAccessibleText(description);
                 cells[row][col].getStyleClass().setAll("button", "terrain-cell", styleClass);
-
-                // Keep the existing button and CSS selection border.
-                java.net.URL texture = getTexture(biome, condition);
-                if (texture != null) {
-                    cells[row][col].setStyle(
-                            "-fx-background-image: url('" + texture.toExternalForm() + "');"
-                                    + "-fx-background-size: 100% 100%;"
-                                    + "-fx-background-repeat: no-repeat;"
-                                    + "-fx-background-position: center;"
-                                    + "-fx-text-fill: white;"
-                                    + "-fx-font-weight: bold;"
-                                    + "-fx-effect: null;");
-                } else {
-                    cells[row][col].setStyle("");
-                }
 
                 if (row == selectedRow && col == selectedCol) {
                     cells[row][col].getStyleClass().add("selected");
@@ -304,8 +293,10 @@ public class TerrainGrid extends BorderPane {
             statusLabel.setText("Generate terrain before simulating weather.");
             return;
         }
+
         try {
             weatherData = simulator.simulate(altitudes);
+            updateWeatherStatistics();
             weatherView.setDisable(false);
             weatherView.setSelected(true);
             refreshView();
@@ -314,37 +305,71 @@ public class TerrainGrid extends BorderPane {
             weatherData = null;
             terrainView.setSelected(true);
             weatherView.setDisable(true);
-            clearStatistics();
+            clearWeatherStatistics();
             refreshView();
             statusLabel.setText("Weather could not be simulated: " + exception.getMessage());
         }
     }
+    
+    private void updateTerrainStatistics() {
+        TerrainStatistics statistics = TerrainStatistics.calculate(altitudes);
 
-    private void updateStatistics() {
+        averageAltitudeStatistic.setText(String.format(java.util.Locale.ROOT,
+                "Average altitude: %.1f", statistics.getAverageAltitude()));
+        
+        highestAltitudeStatistic.setText(
+                "Highest cell: " + statistics.getHighestAltitude()
+                + " at row " + (statistics.getHighestRow() + 1)
+                + ", column " + (statistics.getHighestColumn() + 1));
+        
+        lowestAltitudeStatistic.setText(
+                "Lowest cell: " + statistics.getLowestAltitude()
+                + " at row " + (statistics.getLowestRow() + 1)
+                + ", column " + (statistics.getLowestColumn() + 1));
+        
+        biomeCountsStatistic.setText(String.format(java.util.Locale.ROOT,
+                "Biomes: Ocean %d, Beach %d, Grassland %d, Forest %d, Mountain %d",
+                statistics.getOceanCount(), statistics.getBeachCount(),
+                statistics.getGrasslandCount(), statistics.getForestCount(),
+                statistics.getMountainCount()));
+    }
+    
+    private void clearTerrainStatistics() {
+        averageAltitudeStatistic.setText("Average altitude: --");
+        highestAltitudeStatistic.setText("Highest cell: --");
+        lowestAltitudeStatistic.setText("Lowest cell: --");
+        biomeCountsStatistic.setText("Biomes: --");
+    }
+    
+    private void updateWeatherStatistics() {
         WeatherStatistics statistics = WeatherStatistics.calculate(weatherData);
 
         averageTemperatureStatistic.setText(String.format(java.util.Locale.ROOT,
                 "Average temperature: %.1f °C", statistics.getAverageTemperature()));
+        
         temperatureRangeStatistic.setText(String.format(java.util.Locale.ROOT,
                 "Temperature range: %.1f to %.1f °C",
                 statistics.getMinimumTemperature(), statistics.getMaximumTemperature()));
+        
         averagePrecipitationStatistic.setText(String.format(java.util.Locale.ROOT,
                 "Average precipitation: %.1f%%", statistics.getAveragePrecipitation()));
+        
         totalCellsStatistic.setText("Cells counted: " + statistics.getTotalCells());
+        
         conditionCountsStatistic.setText(String.format(java.util.Locale.ROOT,
                 "Conditions: Clear %d, Cloudy %d, Rain %d, Snow %d",
                 statistics.getClearCount(), statistics.getCloudyCount(),
                 statistics.getRainCount(), statistics.getSnowCount()));
-    }
-
-    private void clearStatistics() {
+        }
+    
+    private void clearWeatherStatistics() {
         averageTemperatureStatistic.setText("Average temperature: --");
         temperatureRangeStatistic.setText("Temperature range: --");
         averagePrecipitationStatistic.setText("Average precipitation: --");
         totalCellsStatistic.setText("Cells counted: --");
         conditionCountsStatistic.setText("Conditions: --");
-    }
-
+}
+    
     private void refreshView() {
         if (altitudes == null) return;
         renderCells();
@@ -358,10 +383,14 @@ public class TerrainGrid extends BorderPane {
         selectedRow = -1;
         selectedCol = -1;
         weatherData = null;
+
         terrainView.setSelected(true);
         terrainView.setDisable(false);
         weatherView.setDisable(true);
         weatherButton.setDisable(false);
+
+        updateTerrainStatistics();
+        clearWeatherStatistics();
         updateLegend();
         clearInformation();
         renderCells();
