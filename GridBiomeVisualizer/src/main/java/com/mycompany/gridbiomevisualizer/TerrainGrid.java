@@ -209,6 +209,21 @@ public class TerrainGrid extends BorderPane {
     }
 
 
+    // Find the texture matching the biome and current weather.
+    private java.net.URL getTexture(BiomeMapper.Biome biome,
+                                    WeatherSimulator.Condition condition) {
+        String name = biome.name().toLowerCase(java.util.Locale.ROOT);
+        String weather = condition == WeatherSimulator.Condition.CLEAR
+                ? "sunny" : condition.name().toLowerCase(java.util.Locale.ROOT);
+        String extension = weather.equals("sunny") ? ".png" : ".gif";
+        java.net.URL texture = getClass().getResource(
+                "/textures/" + name + "_" + weather + extension);
+        if (texture == null) {
+            texture = getClass().getResource("/textures/" + name + "_sunny.png");
+        }
+        return texture;
+    }
+
     private void renderCells() {
         for (int row = 0; row < GRID_SIZE; row++) {
             for (int col = 0; col < GRID_SIZE; col++) {
@@ -219,8 +234,9 @@ public class TerrainGrid extends BorderPane {
                 String styleClass = "biome-" + biome.name().toLowerCase(java.util.Locale.ROOT);
                 String description = "Row " + (row + 1) + ", column " + (col + 1)
                         + ": altitude " + altitude + ", " + biome.getDisplayName();
-                if (weatherView.isSelected() && weatherData != null) {
-                    WeatherSimulator.Condition condition = weatherData[row][col].getCondition();
+                WeatherSimulator.Condition condition = WeatherSimulator.Condition.CLEAR;
+                if (weatherView.isSelected() && hasWeatherCell(row, col)) {
+                    condition = weatherData[row][col].getCondition();
                     text = condition.getDisplayName();
                     styleClass = "weather-" + condition.name().toLowerCase(java.util.Locale.ROOT);
                     description += ", " + condition.getDisplayName();
@@ -228,6 +244,21 @@ public class TerrainGrid extends BorderPane {
                 cells[row][col].setText(text);
                 cells[row][col].setAccessibleText(description);
                 cells[row][col].getStyleClass().setAll("button", "terrain-cell", styleClass);
+
+                // Keep the existing button and CSS selection border.
+                java.net.URL texture = getTexture(biome, condition);
+                if (texture != null) {
+                    cells[row][col].setStyle(
+                            "-fx-background-image: url('" + texture.toExternalForm() + "');"
+                                    + "-fx-background-size: 100% 100%;"
+                                    + "-fx-background-repeat: no-repeat;"
+                                    + "-fx-background-position: center;"
+                                    + "-fx-text-fill: white;"
+                                    + "-fx-font-weight: bold;"
+                                    + "-fx-effect: null;");
+                } else {
+                    cells[row][col].setStyle("");
+                }
 
                 if (row == selectedRow && col == selectedCol) {
                     cells[row][col].getStyleClass().add("selected");
@@ -269,26 +300,26 @@ public class TerrainGrid extends BorderPane {
 
 
     private void simulateWeather() {
-            if (altitudes == null) {
-                statusLabel.setText("Generate terrain before simulating weather.");
-                return;
-            }
-            try {
-                weatherData = simulator.simulate(altitudes);
-                weatherView.setDisable(false);
-                weatherView.setSelected(true);
-                refreshView();
-                statusLabel.setText("Weather simulated. Select a cell or switch back to Terrain.");
-            } catch (IllegalArgumentException exception) {
-                weatherData = null;
-                terrainView.setSelected(true);
-                weatherView.setDisable(true);
-                clearStatistics();
-                refreshView();
-                statusLabel.setText("Weather could not be simulated: " + exception.getMessage());
-            }
+        if (altitudes == null) {
+            statusLabel.setText("Generate terrain before simulating weather.");
+            return;
         }
-    
+        try {
+            weatherData = simulator.simulate(altitudes);
+            weatherView.setDisable(false);
+            weatherView.setSelected(true);
+            refreshView();
+            statusLabel.setText("Weather simulated. Select a cell or switch back to Terrain.");
+        } catch (IllegalArgumentException exception) {
+            weatherData = null;
+            terrainView.setSelected(true);
+            weatherView.setDisable(true);
+            clearStatistics();
+            refreshView();
+            statusLabel.setText("Weather could not be simulated: " + exception.getMessage());
+        }
+    }
+
     private void updateStatistics() {
         WeatherStatistics statistics = WeatherStatistics.calculate(weatherData);
 
@@ -313,7 +344,7 @@ public class TerrainGrid extends BorderPane {
         totalCellsStatistic.setText("Cells counted: --");
         conditionCountsStatistic.setText("Conditions: --");
     }
-    
+
     private void refreshView() {
         if (altitudes == null) return;
         renderCells();
