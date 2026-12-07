@@ -37,8 +37,8 @@ public class TerrainGrid extends BorderPane {
     private int selectedCol = -1;
     private final Button generateButton = new Button("Generate Terrain");
     private final Button weatherButton = new Button("Simulate Weather");
-    private final Slider weatherIntensitySlider = new Slider(0, 100, 100);
-    private final Label weatherIntensityLabel = new Label("Weather intensity: 100%");
+    private final Slider weatherIntensitySlider = new Slider(0, 100, 50);
+    private final Label weatherIntensityLabel = new Label("Weather intensity: 50%");
     private final Label legendTitle = new Label("Terrain legend (altitude)");
     private final FlowPane legendItems = new FlowPane(14, 8);
     private final TerrainGenerator generator = new TerrainGenerator();
@@ -99,7 +99,8 @@ public class TerrainGrid extends BorderPane {
 
         header.getChildren().addAll(
                 new FlowPane(12, 8, generateButton, weatherButton),
-                new HBox(12, new Label("View:"),terrainView, weatherView)
+                new HBox(12, new Label("View:"), terrainView, weatherView),
+                new VBox(4, weatherIntensityLabel, weatherIntensitySlider)
         );
 
         setTop(header);
@@ -359,12 +360,13 @@ public class TerrainGrid extends BorderPane {
         }
 
         try {
-            weatherData = simulator.simulate(altitudes);
+            int intensity = (int) Math.round(weatherIntensitySlider.getValue());
+            weatherData = simulator.simulate(altitudes, intensity);
             updateWeatherStatistics();
             weatherView.setDisable(false);
             weatherView.setSelected(true);
             refreshView();
-            statusLabel.setText("Weather simulated. Select a cell or switch back to Terrain.");
+            statusLabel.setText("Weather simulated at " + intensity + "% intensity. Select a cell or switch back to Terrain.");
         } catch (IllegalArgumentException exception) {
             weatherData = null;
             terrainView.setSelected(true);
