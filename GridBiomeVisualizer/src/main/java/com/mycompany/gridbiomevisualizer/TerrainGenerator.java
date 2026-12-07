@@ -27,7 +27,6 @@ public class TerrainGenerator {
     public int[][] generate() {
         int[][] altitudes = new int[GRID_SIZE][GRID_SIZE];
 
-        // Generate larger terrain regions
         int[][] regions = new int[4][3];
 
         for (int row = 0; row < regions.length; row++) {
