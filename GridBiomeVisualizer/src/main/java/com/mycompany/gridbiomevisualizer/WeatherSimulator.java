@@ -24,11 +24,11 @@ public class WeatherSimulator {
             this.displayName = displayName;
         }
 
-        public String getDisplayName() { 
-            return displayName; 
+        public String getDisplayName() {
+            return displayName;
         }
     }
-    
+
     public static final class WeatherData {
         private final double temperature;
         private final double precipitation;
@@ -40,20 +40,21 @@ public class WeatherSimulator {
             this.condition = condition;
         }
 
-        public double getTemperature() { 
-            return temperature; 
+        public double getTemperature() {
+            return temperature;
         }
-        
-        public double getPrecipitation() { 
-            return precipitation; 
+
+        public double getPrecipitation() {
+            return precipitation;
         }
-        
-        public Condition getCondition() { 
+
+        public Condition getCondition() {
             return condition;
         }
-        
+
 
     }
+
     private final Random random;
 
     public WeatherSimulator() {
@@ -65,15 +66,30 @@ public class WeatherSimulator {
     }
 
     public WeatherData[][] simulate(int[][] altitudes) {
+        return simulate(altitudes, 100);
+    }
+
+    public WeatherData[][] simulate(int[][] altitudes, int intensity) {
         validateAltitudeGrid(altitudes);
+
+        if (intensity < 0 || intensity > 100) {
+            throw new IllegalArgumentException(
+                    "Weather intensity must be between 0 and 100.");
+        }
+
+        int variationLimit = (int) Math.round(15 * intensity / 100.0);
         WeatherData[][] results = new WeatherData[altitudes.length][];
+
         for (int row = 0; row < altitudes.length; row++) {
             results[row] = new WeatherData[altitudes[row].length];
+
             for (int col = 0; col < altitudes[row].length; col++) {
-                int variation = random.nextInt(31) - 15;
+                int variation = random.nextInt(variationLimit * 2 + 1)
+                        - variationLimit;
                 results[row][col] = calculate(altitudes[row][col], variation);
             }
         }
+
         return results;
     }
 
@@ -119,5 +135,3 @@ public class WeatherSimulator {
         return Condition.CLEAR;
     }
 }
-
-
