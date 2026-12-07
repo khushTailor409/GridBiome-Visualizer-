@@ -83,7 +83,7 @@ Click nbfs://nbhost/SystemFileSystem/Templates/Other/CascadeStyleSheet.css to ed
     -fx-background-insets: 0, 2;
 }
 
-.radio-button .dot {
+.radio-button:selected .dot {
     -fx-background-color: #1E2A22;
 }
 
