@@ -37,6 +37,8 @@ public class TerrainGrid extends BorderPane {
     private int selectedCol = -1;
     private final Button generateButton = new Button("Generate Terrain");
     private final Button weatherButton = new Button("Simulate Weather");
+    private final Slider weatherIntensitySlider = new Slider(0, 100, 100);
+    private final Label weatherIntensityLabel = new Label("Weather intensity: 100%");
     private final Label legendTitle = new Label("Terrain legend (altitude)");
     private final FlowPane legendItems = new FlowPane(14, 8);
     private final TerrainGenerator generator = new TerrainGenerator();
@@ -69,6 +71,9 @@ public class TerrainGrid extends BorderPane {
 
         generateButton.setId("generate");
         weatherButton.setId("simulate-weather");
+        generateButton.setId("generate");
+        weatherButton.setId("simulate-weather");
+        weatherButton.setDisable(true);
         weatherButton.setDisable(true);
         generateButton.setOnAction(e -> generateTerrain());
         weatherButton.setOnAction(event -> simulateWeather());
@@ -81,6 +86,16 @@ public class TerrainGrid extends BorderPane {
         weatherView.setDisable(true);
         terrainView.setOnAction(event -> refreshView());
         weatherView.setOnAction(event -> refreshView());
+        weatherIntensitySlider.setId("weather-intensity");
+        weatherIntensitySlider.setMinWidth(180);
+        weatherIntensitySlider.setMaxWidth(240);
+        weatherIntensitySlider.setMajorTickUnit(25);
+        weatherIntensitySlider.setMinorTickCount(4);
+        weatherIntensitySlider.setShowTickLabels(true);
+        weatherIntensitySlider.setShowTickMarks(true);
+        weatherIntensitySlider.setBlockIncrement(5);
+
+        weatherIntensitySlider.valueProperty().addListener((observable, oldValue, newValue) -> weatherIntensityLabel.setText("Weather intensity: " + Math.round(newValue.doubleValue()) + "%"));
 
         header.getChildren().addAll(
                 new FlowPane(12, 8, generateButton, weatherButton),
