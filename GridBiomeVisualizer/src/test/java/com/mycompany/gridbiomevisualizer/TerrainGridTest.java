@@ -189,7 +189,57 @@ public class TerrainGridTest {
         });
     }
     
-        private Scene openMainInterface() {
+    @Test
+    public void weatherButtonBeforeTerrainGenerationIsSafe() throws Exception {
+        onFxThread(() -> {
+            Scene scene = openMainInterface();
+            Button weatherButton = (Button) scene.lookup("#simulate-weather");
+            Label status = (Label) scene.lookup("#status");
+
+            assertTrue(weatherButton.isDisabled());
+            weatherButton.fire();
+
+            assertTrue(weatherButton.isDisabled());
+            assertEquals("No terrain generated.", status.getText());
+            return null;
+        });
+    }
+
+    @Test
+    public void repeatedGenerationWeatherAndSelectionRemainStable() throws Exception {
+        onFxThread(() -> {
+            Scene scene = openMainInterface();
+            Button generateButton = (Button) scene.lookup("#generate");
+            Button weatherButton = (Button) scene.lookup("#simulate-weather");
+            Label status = (Label) scene.lookup("#status");
+            TerrainGrid grid = (TerrainGrid) scene.getRoot();
+
+            for (int cycle = 0; cycle < 5; cycle++) {
+                generateButton.fire();
+                weatherButton.fire();
+                ((Button) scene.lookup("#cell-5-5")).fire();
+
+                Label temperature = findLabelStartingWith(grid, "Temperature:");
+                assertNotNull(temperature);
+                assertNotEquals("Temperature: --", temperature.getText());
+
+                generateButton.fire();
+                assertEquals("Temperature: --", temperature.getText());
+                assertEquals("New terrain generated. Select a cell to inspect it.",
+                        status.getText());
+            }
+
+            Button firstCell = (Button) scene.lookup("#cell-0-0");
+            assertTrue(firstCell.isVisible());
+            assertTrue(generateButton.isVisible());
+            assertTrue(weatherButton.isVisible());
+            assertNotNull(findLabel(grid, "Selected cell"));
+            assertNotNull(findLabel(grid, "Weather statistics"));
+            return null;
+        });
+    }
+
+    private Scene openMainInterface() {
         Scene scene = stage.getScene();
         scene.getRoot().applyCss();
         Button playButton = (Button) scene.lookup("#play");
@@ -200,7 +250,7 @@ public class TerrainGridTest {
         assertTrue(scene.getRoot() instanceof TerrainGrid);
         return scene;
     }
-
+    
     private static Label findLabel(Node node, String exactText) {
         if (node instanceof Label && exactText.equals(((Label) node).getText())) {
             return (Label) node;
