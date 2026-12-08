@@ -3,7 +3,7 @@
 **By Khush Tailor, Joan Antonio, and Tergah Bafumba-Morneault**
 
 **Course:** Computer Science & Mathematics - Program Development in a Graphical Environment  
-**Date:** September 13, 2026  
+**Date:** December 8th, 2026
 **Instructor:** Nagat Drawel
 
 ## Project Overview
