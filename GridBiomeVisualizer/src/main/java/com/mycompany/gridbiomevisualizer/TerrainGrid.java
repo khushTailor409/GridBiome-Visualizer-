@@ -4,6 +4,7 @@ import java.net.URL;
 import java.util.HashMap;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Random;
 import javafx.beans.binding.Bindings;
 import javafx.geometry.Insets;
 import javafx.geometry.Orientation;
@@ -74,7 +75,8 @@ public class TerrainGrid extends BorderPane {
     private final Label statusLabel = new Label("No terrain generated. Choose Generate Terrain to begin.");
 
     private final TerrainGenerator generator = new TerrainGenerator();
-    private final WeatherSimulator simulator = new WeatherSimulator();
+    private final Random weatherRandom = new Random();
+    private long weatherSeed = weatherRandom.nextLong();
     private int[][] altitudes;
     private WeatherSimulator.WeatherData[][] weatherData;
     private int selectedRow = -1;
@@ -125,8 +127,13 @@ public class TerrainGrid extends BorderPane {
         weatherIntensitySlider.setId("weather-intensity");
         weatherIntensitySlider.setPrefWidth(120);
         weatherIntensitySlider.setBlockIncrement(5);
-        weatherIntensitySlider.valueProperty().addListener((observable, oldValue, newValue) ->
-                weatherIntensityLabel.setText(Math.round(newValue.doubleValue()) + "%"));
+        weatherIntensitySlider.valueProperty().addListener((observable, oldValue, newValue) -> {
+            int intensity = (int) Math.round(newValue.doubleValue());
+            weatherIntensityLabel.setText(intensity + "%");
+            if (altitudes != null && intensity != Math.round(oldValue.doubleValue())) {
+                updateWeather();
+            }
+        });
         weatherIntensityLabel.getStyleClass().addAll("readout", "value");
         weatherIntensityLabel.setStyle("-fx-min-width: 52;");
         HBox intensityRow = new HBox(12, weatherIntensitySlider, weatherIntensityLabel);
@@ -543,6 +550,11 @@ public class TerrainGrid extends BorderPane {
     }
 
     private void simulateWeather() {
+        weatherSeed = weatherRandom.nextLong();
+        updateWeather();
+    }
+
+    private void updateWeather() {
         if (altitudes == null) {
             statusLabel.setText("Generate terrain before simulating weather.");
             return;
@@ -550,7 +562,7 @@ public class TerrainGrid extends BorderPane {
 
         try {
             int intensity = (int) Math.round(weatherIntensitySlider.getValue());
-            weatherData = simulator.simulate(altitudes, intensity);
+            weatherData = new WeatherSimulator(new Random(weatherSeed)).simulate(altitudes, intensity);
             weatherView.setDisable(false);
             weatherView.setSelected(true);
             refreshView();
@@ -657,6 +669,7 @@ public class TerrainGrid extends BorderPane {
 
     private void generateTerrain() {
         altitudes = generator.generate();
+        weatherSeed = weatherRandom.nextLong();
         selectedRow = -1;
         selectedCol = -1;
         weatherData = null;
