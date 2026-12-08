@@ -30,4 +30,16 @@ public class BiomeMapperTest {
         assertEquals(BiomeMapper.Biome.MOUNTAIN, BiomeMapper.classify(81));
         assertEquals(BiomeMapper.Biome.MOUNTAIN, BiomeMapper.classify(100));
     }
+    
+    @Test
+    public void rejectsAltitudeBelowZero() {
+        assertThrows(IllegalArgumentException.class,
+                () -> BiomeMapper.classify(-1));
+    }
+
+    @Test
+    public void rejectsAltitudeAboveOneHundred() {
+        assertThrows(IllegalArgumentException.class,
+                () -> BiomeMapper.classify(101));
+    }
 }
