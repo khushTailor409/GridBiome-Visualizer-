@@ -51,8 +51,6 @@ public class WeatherSimulator {
         public Condition getCondition() {
             return condition;
         }
-
-
     }
 
     private final Random random;
@@ -77,7 +75,7 @@ public class WeatherSimulator {
                     "Weather intensity must be between 0 and 100.");
         }
 
-        int variationLimit = (int) Math.round(15 * intensity / 100.0);
+        int variationLimit = 15;
         WeatherData[][] results = new WeatherData[altitudes.length][];
 
         for (int row = 0; row < altitudes.length; row++) {
@@ -86,7 +84,7 @@ public class WeatherSimulator {
             for (int col = 0; col < altitudes[row].length; col++) {
                 int variation = random.nextInt(variationLimit * 2 + 1)
                         - variationLimit;
-                results[row][col] = calculate(altitudes[row][col], variation);
+                results[row][col] = calculate(altitudes[row][col], variation, intensity);
             }
         }
 
@@ -119,11 +117,19 @@ public class WeatherSimulator {
     }
 
     public static WeatherData calculate(int altitude, int variation) {
+        return calculate(altitude, variation, 100);
+    }
+
+    public static WeatherData calculate(int altitude, int variation, int intensity) {
         if (altitude < 0 || altitude > 100 || variation < -15 || variation > 15) {
             throw new IllegalArgumentException("Invalid altitude or precipitation variation.");
         }
+        if (intensity < 0 || intensity > 100) {
+            throw new IllegalArgumentException("Weather intensity must be between 0 and 100.");
+        }
         double temperature = 25 - 0.30 * altitude;
-        double precipitation = Math.max(0, Math.min(100, 30 + 0.5 * altitude + variation));
+        double precipitation = Math.max(0, Math.min(100,
+                10 + 0.5 * altitude + variation + (intensity - 50) * 0.8));
         return new WeatherData(temperature, precipitation,
                 classify(temperature, precipitation));
     }
