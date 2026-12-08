@@ -19,6 +19,21 @@ public class WeatherStatistics {
     private final int rainCount;
     private final int snowCount;
     
+     /**
+      * Stores the calculated values. Use
+      * calculate(WeatherSimulator.WeatherData[][] weatherData) to create an
+      * instance.
+      *
+      * @param averageTemperature the mean temperature of all cells
+      * @param minimumTemperature the lowest temperature
+      * @param maximumTemperature the highest temperature
+      * @param averagePrecipitation the mean precipitation of all cells
+      * @param totalCells the number of cells counted
+      * @param clearCount the number of clear cells
+      * @param cloudyCount the number of cloudy cells
+      * @param rainCount the number of rain cells
+      * @param snowCount the number of snow cells
+      */
      private WeatherStatistics(double averageTemperature, 
             double minimumTemperature, double maximumTemperature,
             double averagePrecipitation, int totalCells,
@@ -35,6 +50,14 @@ public class WeatherStatistics {
         this.snowCount = snowCount;
     }
     
+     /**
+      * Calculates the statistics for a grid of simulated weather.
+      *
+      * @param weatherData the weather of every cell
+      * @return the statistics for the grid
+      * @throws IllegalArgumentException if the grid is missing or has no
+      *         cells, or if a row or cell is missing
+      */
      public static WeatherStatistics calculate(WeatherSimulator.WeatherData[][] weatherData) {
         if (weatherData == null || weatherData.length == 0) {
             throw new IllegalArgumentException("Weather data cannot be empty.");

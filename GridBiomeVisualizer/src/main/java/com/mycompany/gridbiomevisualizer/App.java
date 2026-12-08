@@ -25,6 +25,12 @@ public class App extends Application {
 
     private Scene scene;
 
+    /**
+     * Builds the opening screen (title, sample map, the three steps and the
+     * Play button) and shows it in the main window.
+     *
+     * @param stage the main window provided by JavaFX
+     */
     @Override
     public void start(Stage stage) {
         Label title = new Label("GridBiome Visualizer");
@@ -58,6 +64,13 @@ public class App extends Application {
         stage.show();
     }
 
+    /**
+     * Creates the sample map on the opening screen: a randomly generated
+     * grid colored by biome, with one cell drawn as selected. It is for
+     * display only and does not react to the mouse.
+     *
+     * @return the preview grid inside its sunken frame
+     */
     private StackPane createPreview() {
         int[][] altitudes = new TerrainGenerator().generate();
         GridPane grid = new GridPane();
@@ -83,6 +96,13 @@ public class App extends Application {
         return preview;
     }
 
+    /**
+     * Creates one of the instruction steps shown under the preview.
+     *
+     * @param name the bold heading of the step
+     * @param description the text explaining the step
+     * @return a box with the heading above the description
+     */
     private VBox createStep(String name, String description) {
         Label nameLabel = new Label(name);
         nameLabel.getStyleClass().add("value");
@@ -94,6 +114,10 @@ public class App extends Application {
         return step;
     }
 
+    /**
+     * Replaces the opening screen with the main interface, a new
+     * {@link TerrainGrid}. Called when Play is pressed.
+     */
     private void showMainInterface() {
         scene.setRoot(new TerrainGrid());
     }

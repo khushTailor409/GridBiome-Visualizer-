@@ -82,6 +82,11 @@ public class TerrainGrid extends BorderPane {
     private int selectedRow = -1;
     private int selectedCol = -1;
 
+    /**
+     * Builds the main interface: the toolbar at the top, the grid with its
+     * legend on the left, the selected-cell and statistics boxes on the
+     * right, and the status line at the bottom. No terrain exists yet.
+     */
     public TerrainGrid() {
         setTop(createToolBar());
 
@@ -110,6 +115,14 @@ public class TerrainGrid extends BorderPane {
         refreshView();
     }
 
+    /**
+     * Creates the toolbar: the title, the Generate Terrain and Simulate
+     * Weather buttons, the weather intensity slider and the Terrain/Weather
+     * view switch, and connects each control to its action. Moving the
+     * slider re-runs the weather once terrain exists.
+     *
+     * @return the toolbar
+     */
     private HBox createToolBar() {
         Label title = new Label("GridBiome Visualizer");
         title.getStyleClass().add("main-title");
@@ -163,12 +176,25 @@ public class TerrainGrid extends BorderPane {
         return toolBar;
     }
 
+    /**
+     * Creates the line above the grid that names the current view and
+     * says what the cells show.
+     *
+     * @return the caption row
+     */
     private HBox createViewCaption() {
         viewName.getStyleClass().add("value");
         viewName.setMinWidth(Region.USE_PREF_SIZE);
         return new HBox(4, viewName, viewDescription);
     }
 
+    /**
+     * Creates the sunken frame that holds the grid and the "No terrain
+     * yet" note. The frame always stays square, however the window is
+     * resized.
+     *
+     * @return the grid area
+     */
     private Pane createGridArea() {
         Label emptyTitle = new Label("No terrain yet");
         emptyTitle.getStyleClass().addAll("lead", "value");
@@ -216,6 +242,14 @@ public class TerrainGrid extends BorderPane {
         return square;
     }
 
+    /**
+     * Creates the grid: a button for every cell plus the row and column
+     * number labels along the top and left edges. The cells are laid out
+     * as equal squares that fill the available space, and clicking one
+     * selects it.
+     *
+     * @return the pane containing the cells and the number labels
+     */
     private Pane createGrid() {
         Pane grid = new Pane() {
 
@@ -276,6 +310,12 @@ public class TerrainGrid extends BorderPane {
         return grid;
     }
 
+    /**
+     * Creates one row or column number label for the edge of the grid.
+     *
+     * @param number the row or column number to show, starting at 1
+     * @return the label
+     */
     private Label createRuler(int number) {
         Label ruler = new Label(String.valueOf(number));
         ruler.getStyleClass().add("ruler");
@@ -284,6 +324,13 @@ public class TerrainGrid extends BorderPane {
         return ruler;
     }
 
+    /**
+     * Creates the "Selected cell" box with the position, altitude, biome,
+     * temperature, precipitation and weather of the selected cell, and
+     * the hint shown while no cell is selected.
+     *
+     * @return the group box
+     */
     private StackPane createSelectedCellGroup() {
         positionLabel.setId("info-position");
         altitudeLabel.setId("info-altitude");
@@ -302,6 +349,13 @@ public class TerrainGrid extends BorderPane {
         return groupBox(new Label("Selected cell"), selectedHint, selectedRows);
     }
 
+    /**
+     * Creates the statistics box: three value rows, the proportion bar
+     * and the line of counts under it. The same box is used for terrain
+     * and weather statistics; updateStatistics() fills it in.
+     *
+     * @return the group box
+     */
     private StackPane createStatisticsGroup() {
         statisticsBar.getStyleClass().add("stat-bar");
         statisticsBar.setMinHeight(12);
@@ -320,6 +374,14 @@ public class TerrainGrid extends BorderPane {
                 statisticsBar, statisticsCounts);
     }
 
+    /**
+     * Creates a row with a name on the left and its value in a sunken
+     * readout on the right.
+     *
+     * @param name the label naming the value
+     * @param value the label that shows the value
+     * @return the row
+     */
     private HBox readoutRow(Label name, Label value) {
         value.getStyleClass().addAll("readout", "value");
         Region spacer = new Region();
@@ -329,6 +391,13 @@ public class TerrainGrid extends BorderPane {
         return row;
     }
 
+    /**
+     * Creates a bordered box whose caption sits on the top border line.
+     *
+     * @param caption the caption of the box
+     * @param content the nodes placed inside the box, top to bottom
+     * @return the group box
+     */
     private StackPane groupBox(Label caption, Node... content) {
         VBox box = new VBox(content);
         box.getStyleClass().add("group");
@@ -343,6 +412,14 @@ public class TerrainGrid extends BorderPane {
         return holder;
     }
 
+    /**
+     * Creates a smaller group box for the toolbar, with less padding and
+     * a smaller caption.
+     *
+     * @param caption the caption of the box
+     * @param content the node placed inside the box
+     * @return the group box
+     */
     private StackPane compactGroupBox(Label caption, Node content) {
         StackPane holder = groupBox(caption, content);
         holder.getChildren().get(0).setStyle("-fx-padding: 10 12 8 12;");
@@ -351,10 +428,23 @@ public class TerrainGrid extends BorderPane {
         return holder;
     }
 
+    /**
+     * Tells whether the weather view is on screen.
+     *
+     * @return true if Weather is selected and weather has been simulated
+     */
     private boolean isShowingWeather() {
         return weatherView.isSelected() && weatherData != null;
     }
 
+    /**
+     * Selects a cell, highlights it and shows its values in the
+     * "Selected cell" box. Does nothing except show a message if no
+     * terrain has been generated.
+     *
+     * @param row the row index of the cell, starting at 0
+     * @param col the column index of the cell, starting at 0
+     */
     private void selectCell(int row, int col) {
         if (altitudes == null) {
             statusLabel.setText("Generate terrain before selecting a cell.");
@@ -373,6 +463,14 @@ public class TerrainGrid extends BorderPane {
         );
     }
 
+    /**
+     * Adds one entry to the legend: a colored square, a name and a short
+     * explanation.
+     *
+     * @param name the name of the biome or weather condition
+     * @param detail the explanation, such as an altitude range
+     * @param styleClass the CSS class that gives the square its color
+     */
     private void addLegendItem(String name, String detail, String styleClass) {
         Region swatch = new Region();
         swatch.setMinSize(16, 16);
@@ -389,6 +487,12 @@ public class TerrainGrid extends BorderPane {
         legendItems.getChildren().add(item);
     }
 
+    /**
+     * Returns the legend text explaining when a weather condition occurs.
+     *
+     * @param condition the weather condition
+     * @return the precipitation and temperature rule for the condition
+     */
     private static String describeCondition(WeatherSimulator.Condition condition) {
         switch (condition) {
             case CLEAR:
@@ -404,6 +508,10 @@ public class TerrainGrid extends BorderPane {
         }
     }
 
+    /**
+     * Rebuilds the legend for the current view: the weather conditions in
+     * the weather view, otherwise the biomes with their altitude ranges.
+     */
     private void updateLegend() {
         legendItems.getChildren().clear();
         if (isShowingWeather()) {
@@ -421,6 +529,9 @@ public class TerrainGrid extends BorderPane {
         }
     }
 
+    /**
+     * Updates the line above the grid to describe the current view.
+     */
     private void updateViewCaption() {
         if (isShowingWeather()) {
             viewName.setText("Weather view.");
@@ -431,6 +542,13 @@ public class TerrainGrid extends BorderPane {
         }
     }
 
+    /**
+     * Tells whether simulated weather exists for a cell.
+     *
+     * @param row the row index of the cell, starting at 0
+     * @param col the column index of the cell, starting at 0
+     * @return true if the cell has weather data with a condition
+     */
     private boolean hasWeatherCell(int row, int col) {
         return weatherData != null && row >= 0 && row < weatherData.length
                 && weatherData[row] != null && col >= 0
@@ -439,6 +557,17 @@ public class TerrainGrid extends BorderPane {
     }
 
 
+    /**
+     * Loads the picture for a biome under a weather condition from the
+     * textures folder, for example "forest_rain.gif". Clear weather
+     * uses the "sunny.png" picture, which is also the fallback
+     * when a combination has no picture of its own. Each picture is
+     * loaded only once and then reused.
+     *
+     * @param biome the biome of the cell
+     * @param condition the weather condition of the cell
+     * @return the picture, or null if the biome has no picture at all
+     */
     private Image loadTexture(BiomeMapper.Biome biome, WeatherSimulator.Condition condition) {
         String name = biome.name().toLowerCase(Locale.ROOT);
         String weather = condition == WeatherSimulator.Condition.CLEAR
@@ -455,6 +584,14 @@ public class TerrainGrid extends BorderPane {
         return textureCache.computeIfAbsent(texture.toExternalForm(), Image::new);
     }
 
+    /**
+     * Shows a picture in a cell, stretched to fill it. If the picture is
+     * missing or failed to load, the cell shows its background color
+     * instead.
+     *
+     * @param cell the cell button to draw in
+     * @param image the picture to show, or null for none
+     */
     private void showTexture(Button cell, Image image) {
         cell.setText("");
         cell.setContentDisplay(ContentDisplay.GRAPHIC_ONLY);
@@ -478,6 +615,12 @@ public class TerrainGrid extends BorderPane {
         if (view.getImage() != image) view.setImage(image);
     }
 
+    /**
+     * Redraws every cell for the current view, setting its picture, its
+     * color class, its screen-reader description and the selection
+     * highlight. While there is no terrain, only the "No terrain yet"
+     * note is shown.
+     */
     private void renderCells() {
         emptyNote.setVisible(altitudes == null);
         if (altitudes == null) return;
@@ -508,6 +651,12 @@ public class TerrainGrid extends BorderPane {
         }
     }
 
+    /**
+     * Tells whether a cell is selected and has a valid altitude.
+     *
+     * @return true if terrain exists and the selected position is inside
+     *         it with an altitude from 0 to 100
+     */
     private boolean hasSelectedCell() {
         return altitudes != null && selectedRow >= 0 && selectedCol >= 0
                 && selectedRow < altitudes.length
@@ -517,6 +666,11 @@ public class TerrainGrid extends BorderPane {
                 && altitudes[selectedRow][selectedCol] <= 100;
     }
 
+    /**
+     * Updates the "Selected cell" box. With a cell selected it shows the
+     * cell's values, using "Not simulated" for the weather values until
+     * weather exists; otherwise it shows a hint instead of the values.
+     */
     private void updateInformation() {
         boolean selected = hasSelectedCell();
         selectedHint.setVisible(!selected);
@@ -549,11 +703,21 @@ public class TerrainGrid extends BorderPane {
         }
     }
 
+    /**
+     * Simulates new weather: picks a new random seed and then runs updateWeather(). Called when Simulate Weather is pressed.
+     */
     private void simulateWeather() {
         weatherSeed = weatherRandom.nextLong();
         updateWeather();
     }
 
+    /**
+     * Runs the weather simulation with the current seed and the slider's
+     * intensity, then switches to the weather view. Because the seed is
+     * kept, moving the slider changes only the intensity and not the
+     * random variation of each cell. If the simulation fails, the view
+     * goes back to Terrain and the status line shows the reason.
+     */
     private void updateWeather() {
         if (altitudes == null) {
             statusLabel.setText("Generate terrain before simulating weather.");
@@ -576,6 +740,12 @@ public class TerrainGrid extends BorderPane {
         }
     }
 
+    /**
+     * Fills in the statistics box for the current view. The weather view
+     * shows temperature and precipitation figures with a bar of the
+     * condition counts; the terrain view shows altitude figures with a
+     * bar of the biome counts, or placeholders while there is no terrain.
+     */
     private void updateStatistics() {
         statisticsBar.getChildren().clear();
         statisticsBar.getColumnConstraints().clear();
@@ -640,11 +810,26 @@ public class TerrainGrid extends BorderPane {
                 statistics.getMountainCount()));
     }
 
+    /**
+     * Sets the name and value of one row in the statistics box.
+     *
+     * @param index the row to change: 0, 1 or 2
+     * @param name the name of the statistic
+     * @param value the value to show
+     */
     private void setStatistic(int index, String name, String value) {
         statisticNames[index].setText(name);
         statisticValues[index].setText(value);
     }
 
+    /**
+     * Adds one colored part to the statistics bar, as wide as its share
+     * of the cells. Nothing is added when the count is zero.
+     *
+     * @param styleClass the CSS class that gives the part its color
+     * @param count the number of cells this part stands for
+     * @param total the number of cells in the whole bar
+     */
     private void addBarSegment(String styleClass, int count, int total) {
         if (count <= 0 || total <= 0) return;
 
@@ -658,6 +843,11 @@ public class TerrainGrid extends BorderPane {
         statisticsBar.add(segment, statisticsBar.getColumnConstraints().size() - 1, 0);
     }
 
+    /**
+     * Redraws everything that depends on the current view and data: the
+     * cells, the caption, the legend, the selected-cell box and the
+     * statistics.
+     */
     private void refreshView() {
         renderCells();
         updateViewCaption();
@@ -667,6 +857,11 @@ public class TerrainGrid extends BorderPane {
     }
 
 
+    /**
+     * Generates a new terrain and shows it in the terrain view. The
+     * selection and any earlier weather are cleared, and Simulate
+     * Weather becomes available. Called when Generate Terrain is pressed.
+     */
     private void generateTerrain() {
         altitudes = generator.generate();
         weatherSeed = weatherRandom.nextLong();

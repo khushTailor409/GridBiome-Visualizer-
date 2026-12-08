@@ -16,14 +16,32 @@ public class TerrainGenerator {
     private static final int SMOOTHING_PASSES = 5;
     private final Random random;
 
+    /**
+     * Creates a generator that produces a different map every time.
+     */
     public TerrainGenerator() {
         this(new Random());
     }
 
+    /**
+     * Creates a generator that uses the given random source. Passing a
+     * seeded Random makes the maps repeatable, which is useful
+     * in tests.
+     *
+     * @param random the source of random numbers
+     */
     public TerrainGenerator(Random random) {
         this.random = random;
     }
 
+    /**
+     * Generates a new map of altitudes. The grid is split into a few
+     * regions that each get a random base altitude, every cell is set to
+     * its region's altitude plus or minus up to 5, and the result is
+     * smoothed several times so neighboring cells blend together.
+     *
+     * @return a 10 by 10 grid of altitudes, each from 0 to 100
+     */
     public int[][] generate() {
         int[][] altitudes = new int[GRID_SIZE][GRID_SIZE];
 
@@ -55,6 +73,15 @@ public class TerrainGenerator {
         return altitudes;
     }
 
+    /**
+     * Runs one smoothing pass. Each cell becomes a weighted average of
+     * itself (weight 4) and the cells directly above, below, left and
+     * right of it (weight 1 each); neighbors outside the grid are
+     * skipped. The source grid is not changed.
+     *
+     * @param source the altitudes to smooth
+     * @return a new grid with the smoothed altitudes, each from 0 to 100
+     */
     int[][] smooth(int[][] source) {
         int[][] result = new int[GRID_SIZE][GRID_SIZE];
         int[][] directions = {{-1, 0}, {1, 0}, {0, -1}, {0, 1}};

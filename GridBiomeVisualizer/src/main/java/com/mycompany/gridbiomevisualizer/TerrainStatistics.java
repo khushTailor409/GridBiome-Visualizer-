@@ -1,5 +1,9 @@
 package com.mycompany.gridbiomevisualizer;
 
+/**
+ * Summary of a terrain grid: the average altitude, the lowest and highest
+ * cells, and how many cells belong to each biome.
+ */
 public final class TerrainStatistics {
     private final double averageAltitude;
     private final int lowestAltitude;
@@ -14,6 +18,23 @@ public final class TerrainStatistics {
     private final int forestCount;
     private final int mountainCount;
 
+    /**
+     * Stores the calculated values. Use calculate(int[][] altitudes) to
+     * create an instance.
+     *
+     * @param averageAltitude the mean altitude of all cells
+     * @param lowestAltitude the smallest altitude in the grid
+     * @param lowestRow the row index of the lowest cell
+     * @param lowestColumn the column index of the lowest cell
+     * @param highestAltitude the largest altitude in the grid
+     * @param highestRow the row index of the highest cell
+     * @param highestColumn the column index of the highest cell
+     * @param oceanCount the number of ocean cells
+     * @param beachCount the number of beach cells
+     * @param grasslandCount the number of grassland cells
+     * @param forestCount the number of forest cells
+     * @param mountainCount the number of mountain cells
+     */
     private TerrainStatistics(double averageAltitude,
             int lowestAltitude, int lowestRow, int lowestColumn,
             int highestAltitude, int highestRow, int highestColumn,
@@ -33,6 +54,17 @@ public final class TerrainStatistics {
         this.mountainCount = mountainCount;
     }
     
+    /**
+     * Calculates the statistics for a terrain grid. If several cells share
+     * the lowest or highest altitude, the first one found going row by
+     * row, left to right, is reported.
+     *
+     * @param altitudes the terrain grid, 10 rows and columns of altitudes from 0 to 100
+     *        rows and columns of altitudes from 0 to 100
+     * @return the statistics for the grid
+     * @throws IllegalArgumentException if the grid is missing, has the
+     *         wrong size, or contains an altitude outside 0 to 100
+     */
     public static TerrainStatistics calculate(int[][] altitudes) {
         validateAltitudeGrid(altitudes);
 
@@ -99,6 +131,14 @@ public final class TerrainStatistics {
                 forestCount, mountainCount);
     }
     
+    /**
+     * Checks that a terrain grid can be used for the calculation.
+     *
+     * @param altitudes the terrain grid to check
+     * @throws IllegalArgumentException if the grid or one of its rows is
+     *         missing, the grid is not 10 rows and columns, or an altitude is outside 0 to 100
+     *         rows and columns, or an altitude is outside 0 to 100
+     */
     private static void validateAltitudeGrid(int[][] altitudes) {
         if (altitudes == null
                 || altitudes.length != TerrainGenerator.GRID_SIZE) {
