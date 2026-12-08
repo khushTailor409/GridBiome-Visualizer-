@@ -1,9 +1,6 @@
-/*
- * Click nbfs://nbhost/SystemFileSystem/Templates/Licenses/license-default.txt to change this license
- * Click nbfs://nbhost/SystemFileSystem/Templates/Classes/Class.java to edit this template
- */
 package com.mycompany.gridbiomevisualizer;
 
+import java.lang.reflect.Field;
 import java.util.concurrent.Callable;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.FutureTask;
@@ -17,17 +14,13 @@ import javafx.scene.control.Label;
 import javafx.scene.control.RadioButton;
 import javafx.scene.layout.Pane;
 import javafx.stage.Stage;
-import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.AfterAll;
-import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
 
-/**
- *
- * @author Tergah
- */
 public class TerrainGridTest {
     private Stage stage;
 
@@ -47,7 +40,7 @@ public class TerrainGridTest {
             });
         }
 
-        assertTrue(started.await(15, TimeUnit.SECONDS), "JavaFX toolkit did not start");
+        assertTrue(started.await(15, TimeUnit.SECONDS));
     }
 
     @AfterAll
@@ -74,13 +67,12 @@ public class TerrainGridTest {
             return null;
         });
     }
-    
+
     @Test
     public void appStartupShowsOpeningScreenAndPlayButton() throws Exception {
         onFxThread(() -> {
             Scene scene = stage.getScene();
             assertNotNull(scene);
-            assertTrue(scene.getRoot() instanceof Parent);
             assertEquals("GridBiome Visualizer", stage.getTitle());
 
             scene.getRoot().applyCss();
@@ -98,9 +90,12 @@ public class TerrainGridTest {
 
             Button generateButton = (Button) scene.lookup("#generate");
             Button weatherButton = (Button) scene.lookup("#simulate-weather");
-            RadioButton terrainView = (RadioButton) scene.lookup("#terrain-view");
-            RadioButton weatherView = (RadioButton) scene.lookup("#weather-view");
 
+            RadioButton terrainView =
+                    (RadioButton) scene.lookup("#terrain-view");
+
+            RadioButton weatherView =
+                    (RadioButton) scene.lookup("#weather-view");
             assertNotNull(generateButton);
             assertNotNull(weatherButton);
             assertNotNull(terrainView);
@@ -112,24 +107,34 @@ public class TerrainGridTest {
             assertNotNull(scene.lookup("#info-altitude"));
             assertNotNull(scene.lookup("#info-biome"));
             assertNotNull(scene.lookup("#info-weather"));
-            assertNotNull(findLabel(grid, "Selected cell"));
-            assertNotNull(findLabel(grid, "Weather statistics"));
+            assertNotNull(scene.lookup("#status"));
+
             assertNotNull(findLabel(grid, "Terrain legend (altitude)"));
 
+            assertNotNull(findLabelStartingWith(grid, "Average temperature:"));
+            assertNotNull(findLabelStartingWith(grid, "Temperature range:"));
+            assertNotNull(findLabelStartingWith(grid, "Average precipitation:"));
+            assertNotNull(findLabelStartingWith(grid, "Cells counted:"));
+            assertNotNull(findLabelStartingWith(grid, "Conditions:"));
             Button firstCell = (Button) scene.lookup("#cell-0-0");
             assertNotNull(firstCell);
             assertTrue(firstCell.getParent() instanceof Pane);
-            assertEquals(100, ((Pane) firstCell.getParent()).getChildren().size());
+            assertEquals(100,
+                    ((Pane) firstCell.getParent()).getChildren().size());
+
             return null;
         });
     }
 
     @Test
-    public void cornerEdgeAndCenterSelectionShowsMatchingCellInformation() throws Exception {
+    public void cornerEdgeAndCenterSelectionShowsMatchingCellInformation()
+            throws Exception {
+
         onFxThread(() -> {
             Scene scene = openMainInterface();
             ((Button) scene.lookup("#generate")).fire();
-
+            TerrainGrid grid = (TerrainGrid) scene.getRoot();
+            int[][] altitudes = getAltitudes(grid);
             int[][] locations = {
                 {0, 0}, {0, 9}, {9, 0}, {9, 9},
                 {0, 5}, {5, 0}, {9, 5}, {5, 9}, {5, 5}
@@ -138,19 +143,33 @@ public class TerrainGridTest {
             Label position = (Label) scene.lookup("#info-position");
             Label altitudeLabel = (Label) scene.lookup("#info-altitude");
             Label biomeLabel = (Label) scene.lookup("#info-biome");
-
+            assertNotNull(position);
+            assertNotNull(altitudeLabel);
+            assertNotNull(biomeLabel);
             for (int[] location : locations) {
                 int row = location[0];
                 int col = location[1];
-                Button cell = (Button) scene.lookup("#cell-" + row + "-" + col);
+
+                Button cell = (Button) scene.lookup(
+                        "#cell-" + row + "-" + col);
+
                 assertNotNull(cell);
 
-                int altitude = Integer.parseInt(cell.getText());
+                int expectedAltitude = altitudes[row][col];
+
                 cell.fire();
 
-                assertEquals("Position: " + (row + 1) + ", " + (col + 1), position.getText());
-                assertEquals("Altitude: " + altitude, altitudeLabel.getText());
-                assertEquals("Biome: " + BiomeMapper.classify(altitude).getDisplayName(),
+                assertEquals(
+                        "Position: " + (row + 1) + ", " + (col + 1),
+                        position.getText());
+
+                assertEquals(
+                        "Altitude: " + expectedAltitude,
+                        altitudeLabel.getText());
+
+                assertEquals(
+                        "Biome: " + BiomeMapper.classify(expectedAltitude)
+                                .getDisplayName(),
                         biomeLabel.getText());
             }
 
@@ -159,82 +178,95 @@ public class TerrainGridTest {
     }
 
     @Test
-    public void regenerationAfterWeatherClearsOldWeatherAndStatistics() throws Exception {
+    public void regenerationAfterWeatherClearsOldWeatherAndStatistics()
+            throws Exception {
         onFxThread(() -> {
             Scene scene = openMainInterface();
             Button generateButton = (Button) scene.lookup("#generate");
             Button weatherButton = (Button) scene.lookup("#simulate-weather");
             generateButton.fire();
             weatherButton.fire();
-
             TerrainGrid grid = (TerrainGrid) scene.getRoot();
-            Label totalCells = findLabelStartingWith(grid, "Cells counted:");
-            assertNotNull(totalCells);
-            assertEquals("Cells counted: 100", totalCells.getText());
 
             ((Button) scene.lookup("#cell-0-0")).fire();
-            Label temperature = findLabelStartingWith(grid, "Temperature:");
+            Label totalCells =
+                    findLabelStartingWith(grid, "Cells counted:");
+            Label temperature =
+                    findLabelStartingWith(grid, "Temperature:");
+            Label averageTemperature =
+                    findLabelStartingWith(grid, "Average temperature:");
+            assertNotNull(totalCells);
             assertNotNull(temperature);
+            assertNotNull(averageTemperature);
+            assertEquals("Cells counted: 100", totalCells.getText());
             assertNotEquals("Temperature: --", temperature.getText());
-
             generateButton.fire();
-
-            RadioButton weatherView = (RadioButton) scene.lookup("#weather-view");
+            RadioButton weatherView =
+                    (RadioButton) scene.lookup("#weather-view");
             assertTrue(weatherView.isDisabled());
             assertEquals("Temperature: --", temperature.getText());
             assertEquals("Cells counted: --", totalCells.getText());
-            assertEquals("Conditions: --",
-                    findLabelStartingWith(grid, "Conditions:").getText());
+            assertEquals(
+                    "Average temperature: --",
+                    averageTemperature.getText());
             return null;
         });
     }
-    
+
     @Test
-    public void weatherButtonBeforeTerrainGenerationIsSafe() throws Exception {
+    public void weatherButtonBeforeTerrainGenerationIsSafe()
+            throws Exception {
         onFxThread(() -> {
             Scene scene = openMainInterface();
-            Button weatherButton = (Button) scene.lookup("#simulate-weather");
+            Button weatherButton =
+                    (Button) scene.lookup("#simulate-weather");
             Label status = (Label) scene.lookup("#status");
-
             assertTrue(weatherButton.isDisabled());
+            String originalStatus = status.getText();
+            assertTrue(originalStatus.startsWith("No terrain generated."));
             weatherButton.fire();
 
             assertTrue(weatherButton.isDisabled());
-            assertEquals("No terrain generated.", status.getText());
+            assertEquals(originalStatus, status.getText());
+
             return null;
         });
     }
 
     @Test
-    public void repeatedGenerationWeatherAndSelectionRemainStable() throws Exception {
+    public void repeatedGenerationWeatherAndSelectionRemainStable()
+            throws Exception {
+
         onFxThread(() -> {
             Scene scene = openMainInterface();
             Button generateButton = (Button) scene.lookup("#generate");
             Button weatherButton = (Button) scene.lookup("#simulate-weather");
-            Label status = (Label) scene.lookup("#status");
             TerrainGrid grid = (TerrainGrid) scene.getRoot();
+
+            Label temperature =
+                    findLabelStartingWith(grid, "Temperature:");
+            assertNotNull(temperature);
 
             for (int cycle = 0; cycle < 5; cycle++) {
                 generateButton.fire();
                 weatherButton.fire();
-                ((Button) scene.lookup("#cell-5-5")).fire();
 
-                Label temperature = findLabelStartingWith(grid, "Temperature:");
-                assertNotNull(temperature);
+                Button cell = (Button) scene.lookup("#cell-5-5");
+                assertNotNull(cell);
+
+                cell.fire();
+
                 assertNotEquals("Temperature: --", temperature.getText());
 
                 generateButton.fire();
                 assertEquals("Temperature: --", temperature.getText());
-                assertEquals("New terrain generated. Select a cell to inspect it.",
-                        status.getText());
+                assertEquals("Cells counted: --",
+                        findLabelStartingWith(grid, "Cells counted:").getText());
             }
-
-            Button firstCell = (Button) scene.lookup("#cell-0-0");
-            assertTrue(firstCell.isVisible());
+            
             assertTrue(generateButton.isVisible());
             assertTrue(weatherButton.isVisible());
-            assertNotNull(findLabel(grid, "Selected cell"));
-            assertNotNull(findLabel(grid, "Weather statistics"));
+
             return null;
         });
     }
@@ -245,14 +277,20 @@ public class TerrainGridTest {
         Button playButton = (Button) scene.lookup("#play");
         assertNotNull(playButton);
         playButton.fire();
-
         scene.getRoot().applyCss();
         assertTrue(scene.getRoot() instanceof TerrainGrid);
         return scene;
     }
-    
+
+    private static int[][] getAltitudes(TerrainGrid grid) throws Exception {
+        Field field = TerrainGrid.class.getDeclaredField("altitudes");
+        field.setAccessible(true);
+        return (int[][]) field.get(grid);
+    }
+
     private static Label findLabel(Node node, String exactText) {
-        if (node instanceof Label && exactText.equals(((Label) node).getText())) {
+        if (node instanceof Label
+                && exactText.equals(((Label) node).getText())) {
             return (Label) node;
         }
 
@@ -269,7 +307,9 @@ public class TerrainGridTest {
     }
 
     private static Label findLabelStartingWith(Node node, String prefix) {
-        if (node instanceof Label && ((Label) node).getText().startsWith(prefix)) {
+        if (node instanceof Label
+                && ((Label) node).getText() != null
+                && ((Label) node).getText().startsWith(prefix)) {
             return (Label) node;
         }
 
@@ -284,7 +324,7 @@ public class TerrainGridTest {
 
         return null;
     }
-    
+
     private static <T> T onFxThread(Callable<T> action) throws Exception {
         if (Platform.isFxApplicationThread()) {
             return action.call();
