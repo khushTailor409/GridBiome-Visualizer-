@@ -15,7 +15,7 @@ Click nbfs://nbhost/SystemFileSystem/Templates/Other/CascadeStyleSheet.css to ed
 }
 
 .launch-screen {
-    -fx-background-image: url("GridBiome_background.gif");
+    -fx-background-image: url("GridBiome_background.gif.png");
     -fx-background-size: cover;
     -fx-background-position: center;
     -fx-background-repeat: no-repeat;
