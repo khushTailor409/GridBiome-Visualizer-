@@ -14,6 +14,13 @@ Click nbfs://nbhost/SystemFileSystem/Templates/Other/CascadeStyleSheet.css to ed
     -fx-faint-focus-color: transparent;
 }
 
+.launch-screen {
+    -fx-background-image: url("GridBiome_background.gif");
+    -fx-background-size: cover;
+    -fx-background-position: center;
+    -fx-background-repeat: no-repeat;
+}
+
 .label {
     -fx-text-fill: #1E2A22;
 }
