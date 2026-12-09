@@ -52,6 +52,7 @@ public class App extends Application {
         playButton.setOnAction(e -> showMainInterface());
 
         VBox openingScreen = new VBox(20, title, introduction, createPreview(), steps, playButton);
+        openingScreen.getStyleClass().add("launch-screen");
         openingScreen.setAlignment(Pos.CENTER);
         openingScreen.setPadding(new Insets(24));
 
