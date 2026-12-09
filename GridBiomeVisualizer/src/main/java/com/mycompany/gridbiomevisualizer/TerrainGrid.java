@@ -1,6 +1,9 @@
 package com.mycompany.gridbiomevisualizer;
 
 import java.net.URL;
+import javafx.animation.KeyFrame;
+import javafx.animation.Timeline;
+import javafx.util.Duration;
 import java.util.HashMap;
 import java.util.Locale;
 import java.util.Map;
@@ -79,6 +82,7 @@ public class TerrainGrid extends BorderPane {
     private long weatherSeed = weatherRandom.nextLong();
     private int[][] altitudes;
     private WeatherSimulator.WeatherData[][] weatherData;
+    private Timeline revealAnimation;
     private int selectedRow = -1;
     private int selectedCol = -1;
 
@@ -572,16 +576,30 @@ public class TerrainGrid extends BorderPane {
         String name = biome.name().toLowerCase(Locale.ROOT);
         String weather = condition == WeatherSimulator.Condition.CLEAR
                 ? "sunny" : condition.name().toLowerCase(Locale.ROOT);
-        String extension = weather.equals("sunny") ? ".png" : ".gif";
-        URL texture = getClass().getResource("/textures/" + name + "_" + weather + extension);
-        if (texture == null) {
-            texture = getClass().getResource("/textures/" + name + "_sunny.png");
+        String shortName = name.equals("ocean") ? "water"
+                : name.equals("beach") ? "sand"
+                : name.equals("grassland") ? "grass" : name;
+        String prefix = weather.equals("cloudy") ? "windy"
+                : weather.equals("rain") ? "rainy"
+                : weather.equals("snow") ? "snowy" : "sunny";
+
+        String[] candidates = {
+                name + "_" + weather + ".gif",
+                name + "_" + prefix + ".gif",
+                (prefix + shortName).toUpperCase(Locale.ROOT) + ".gif",
+                prefix + shortName + ".gif",
+                name + "_" + weather + ".png",
+                name + "_sunny.gif",
+                name + "_sunny.png"
+        };
+        for (String candidate : candidates) {
+            URL texture = getClass().getResource("/textures/" + candidate);
+            if (texture != null) {
+                Image image = textureCache.computeIfAbsent(texture.toExternalForm(), Image::new);
+                if (!image.isError()) return image;
+            }
         }
-        if (texture == null) {
-            System.err.println("Missing texture: /textures/" + name + "_sunny.png");
-            return null;
-        }
-        return textureCache.computeIfAbsent(texture.toExternalForm(), Image::new);
+        return null;
     }
 
     /**
@@ -863,6 +881,10 @@ public class TerrainGrid extends BorderPane {
      * Weather becomes available. Called when Generate Terrain is pressed.
      */
     private void generateTerrain() {
+        if (revealAnimation != null) {
+            revealAnimation.stop();
+            revealAnimation = null;
+        }
         altitudes = generator.generate();
         weatherSeed = weatherRandom.nextLong();
         selectedRow = -1;
@@ -872,9 +894,82 @@ public class TerrainGrid extends BorderPane {
         terrainView.setSelected(true);
         terrainView.setDisable(false);
         weatherView.setDisable(true);
-        weatherButton.setDisable(false);
+        weatherButton.setDisable(true);
 
         refreshView();
-        statusLabel.setText("New terrain generated. Select a cell to inspect it.");
+        revealTerrain();
     }
+
+    /** Reveals the generated map clockwise, starting at the center. */
+    private void revealTerrain() {
+        if (revealAnimation != null) revealAnimation.stop();
+        generateButton.setDisable(false);
+        weatherButton.setDisable(true);
+        weatherIntensitySlider.setDisable(true);
+        terrainView.setDisable(true);
+        statusLabel.setText("Generating terrain...");
+        for (Button[] row : cells) {
+            for (Button cell : row) {
+                cell.setGraphic(null);
+                cell.getStyleClass().setAll("terrain-cell");
+                cell.setAccessibleText("Terrain not yet revealed");
+                cell.setMouseTransparent(true);
+                cell.setFocusTraversable(false);
+            }
+        }
+
+        revealAnimation = new Timeline();
+        int row = (GRID_SIZE - 1) / 2;
+        int col = (GRID_SIZE - 1) / 2;
+        int[] dr = {0, 1, 0, -1};
+        int[] dc = {1, 0, -1, 0};
+        int direction = 0;
+        int length = 1;
+        int revealed = 0;
+        revealed = scheduleReveal(row, col, revealed);
+        while (revealed < GRID_SIZE * GRID_SIZE) {
+            for (int turn = 0; turn < 2 && revealed < GRID_SIZE * GRID_SIZE; turn++) {
+                for (int step = 0; step < length && revealed < GRID_SIZE * GRID_SIZE; step++) {
+                    row += dr[direction];
+                    col += dc[direction];
+                    if (row >= 0 && row < GRID_SIZE && col >= 0 && col < GRID_SIZE) {
+                        revealed = scheduleReveal(row, col, revealed);
+                    }
+                }
+                direction = (direction + 1) % 4;
+            }
+            length++;
+        }
+        revealAnimation.setOnFinished(event -> {
+            revealAnimation = null;
+            for (Button[] cellRow : cells) {
+                for (Button cell : cellRow) {
+                    cell.setMouseTransparent(false);
+                    cell.setFocusTraversable(true);
+                }
+            }
+            generateButton.setDisable(false);
+            weatherButton.setDisable(false);
+            weatherIntensitySlider.setDisable(false);
+            terrainView.setDisable(false);
+            statusLabel.setText("New terrain generated. Select a cell to inspect it.");
+        });
+        revealAnimation.playFromStart();
+    }
+
+    private int scheduleReveal(int row, int col, int index) {
+        Button cell = cells[row][col];
+        revealAnimation.getKeyFrames().add(new KeyFrame(
+                Duration.millis(25 * (index + 1)), event -> {
+            int altitude = altitudes[row][col];
+            BiomeMapper.Biome biome = BiomeMapper.classify(altitude);
+            showTexture(cell, loadTexture(biome, WeatherSimulator.Condition.CLEAR));
+            cell.getStyleClass().setAll("terrain-cell",
+                    "biome-" + biome.name().toLowerCase(Locale.ROOT));
+            cell.setAccessibleText("Row " + (row + 1) + ", column " + (col + 1)
+                    + ": altitude " + altitude + ", " + biome.getDisplayName());
+        }));
+        return index + 1;
+    }
+
 }
